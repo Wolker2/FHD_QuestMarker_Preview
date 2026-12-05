@@ -1,0 +1,14 @@
+Name=FHD_QuestMarker_Preview
+Author=Prolog_D / FHD
+Priority=15
+Section=FHD_MODS
+SectionEng=FHD_MODS
+Languages=Rus,Eng
+Dependence=UtilityFunctionsPack
+Conflict=
+SmallDescription=<color=0,180,250>FHD QuestMarker 0.3.24 FHDNative</color> — маршрут, анимированная цель и срок задания
+FullDescription=После запроса специального задания пункт «Показать на карте» прокладывает маршрут по текущему оборудованию и топливу, показывает оценку дней пути, срок задания и анимированную метку. ПКМ по принятому заданию сохраняет метку, кнопка сброса очищает маршрут.
+FullDescription=Переведён на FHDNative v1.2.1+: динамический резолвер 36/36 адресов (TfGalaxy2 VMT + AOB через FHDCore.dll) для любых сборок Rangers.exe (включая 2.1.2500+).
+SmallDescriptionEng=FHD QuestMarker 0.3.24 FHDNative — mission route, animated endpoint and deadline
+FullDescriptionEng=After requesting a special mission, "Show on map" plots a route using current equipment and fuel, showing estimated travel days, deadline and animated endpoint. RMB keeps the marker, reset clears it.
+FullDescriptionEng=Updated for FHDNative v1.2.1+ with full 36/36 dynamic address resolution via FHDCore.dll across any Rangers.exe build.

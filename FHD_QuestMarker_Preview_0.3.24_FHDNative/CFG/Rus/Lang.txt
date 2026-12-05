@@ -1,0 +1,90 @@
+Help ^{
+    FHDQuestClear=Сбросить маршрут и метку задания с галактической карты
+    FHDQuestDeadline=Количество дней на выполнение текущего предложения задания, с учётом выбранных условий
+    FHDQuestReturn=Проложить маршрут к цели предложенного задания и оценить время пути
+    FHDQuestRoute=Оценка по текущему оборудованию до посадки. Для дозаправок нужны деньги. Бои и ожидания не учтены.
+}
+Script ^{
+    QuestMarker ^{
+        Error ^{
+            00=str problem='Не удалось построить маршрут.';
+            01=if(status==-1)problem='Версия Rangers.exe не поддерживается или обработчик карты уже изменён другим модом.';
+            02=if(status==-2)problem='Нет подходящего двигателя, бака или скорости для перелёта.';
+            03=if(status==-3)problem='До цели нет маршрута с текущим оборудованием и доступными дозаправками.';
+            04=if(status==-4)problem='Цель задания сейчас недоступна. Запросите задание снова.';
+            05=if(status==-5)problem='Система цели ещё не открыта на галакарте.';
+            06=if(status==-6)problem='Маршрут превышает предел расчёта (4096 систем, 128 прыжков) или слишком сложен.';
+            07=if(status==-7)problem='Посадка на целевую планету запрещена.';
+            08=MessageBox(problem);
+        }
+        Mark ^{
+            00=if(!star)exit;
+            01=int igx=int(CT('Constellations.GalaxySizeX'));int igy=int(CT('Constellations.GalaxySizeY'));
+            02=int imw=UICheckElement('Galaxy','Map','SizeX');int imh=UICheckElement('Galaxy','Map','SizeY');
+            03=float x=0.0;float y=0.0;
+            04=if(imw<=800 && imh<=600 && (igx<=0 || igx==150) && (igy<=0 || igy==100)){x=CoordX(star)*768.0/150.0+CoordX(star)/5.0;y=CoordY(star)*527.0/100.0;}
+            05=else{float gx=1.0*igx;if(gx<=0)gx=150.0;float gy=1.0*igy;if(gy<=0)gy=100.0;float mw=1.0*imw;if(mw<=0)mw=768.0;float mh=1.0*imh;if(mh<=0)mh=527.0;x=CoordX(star)*mw/gx;y=CoordY(star)*mh/gy;}
+            06=InterfaceState('Galaxy','FHDQuestMarkV035',-1);InterfacePos('Galaxy','FHDQuestMarkV035',-25+x,-25+y,0);
+            07=InterfaceState('Galaxy','FHDQuestMarkV035',1);
+        }
+        Place ^{
+            00=if(!star)exit;unknown clearRoute=ImportedFunction('FHDQuestNative','FHD_RouteClear');clearRoute();
+            01=ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.Mark'),'star',star);
+            02=if(CurrentForm()!='Galaxy')RunChildForm('Galaxy',2);
+        }
+        Return ^{
+            00=unknown prepare=ImportedFunction('FHDQuestNative','FHD_RoutePrepare');
+            01=unknown summary=ImportedFunction('FHDQuestNative','FHD_RouteText');
+            02=unknown cancel=ImportedFunction('FHDQuestNative','FHD_RouteCancel');
+            03=int status=prepare();
+            04=if(status)ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.Error'),'status',status);
+            05=if(status)exit;
+            06=unknown routeTarget=ImportedFunction('FHDQuestNative','FHD_RouteTarget');dword star=routeTarget();ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.Mark'),'star',star);
+            07=ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.SyncLayout'));InterfaceText('Galaxy','FHDQuestRouteInfo',summary());
+            08=InterfaceState('Galaxy','FHDQuestRouteInfo',1);
+            09=unknown deadline=ImportedFunction('FHDQuestNative','FHD_RouteDeadlineText');InterfaceText('Galaxy','FHDQuestRouteDeadline',deadline());InterfaceState('Galaxy','FHDQuestRouteDeadline',1);
+            10=RunChildForm('Galaxy',2);
+            11=cancel();
+            12=InterfaceState('Galaxy','FHDQuestRouteInfo',-1);
+            13=InterfaceState('Galaxy','FHDQuestRouteDeadline',-1);InterfaceText('Galaxy','FHDQuestRouteDeadline','');InterfaceState('Galaxy','FHDQuestMarkV035',-1);
+            14=InterfaceText('Galaxy','FHDQuestRouteInfo','');ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.RouteInfoBubble'));
+        }
+        RouteInfoBubble ^{
+            00=unknown details=ImportedFunction('FHDQuestNative','FHD_RouteDetails');str routeNote=details();if(routeNote=='')exit;
+            01=unknown first=ImportedFunction('FHDQuestNative','FHD_RouteInfoPlanet1');dword p1=first();
+            02=unknown second=ImportedFunction('FHDQuestNative','FHD_RouteInfoPlanet2');dword p2=second();
+            03=unknown third=ImportedFunction('FHDQuestNative','FHD_RouteInfoPlanet3');dword p3=third();
+            04=if(p1)Ether(7,'',routeNote,p1,p2,p3);
+            05=if(!p1)Ether(7,'',routeNote);
+        }
+        Show ^{
+            00=unknown getKind=ImportedFunction('FHDQuestNative','FHD_GetKind');
+            01=unknown getTarget=ImportedFunction('FHDQuestNative','FHD_GetTarget');
+            02=unknown reset=ImportedFunction('FHDQuestNative','FHD_Reset');
+            03=int kind=getKind();
+            04=if(kind<0)exit;
+            05=dword target=getTarget();
+            06=if(!target){reset();exit;}
+            07=unknown prepare=ImportedFunction('FHDQuestNative','FHD_RoutePrepare');
+            08=int status=prepare();
+            09=reset();
+            10=dword star=0;
+            11=if(kind==0 || kind==2)star=PlanetToStar(target);
+            12=if(kind==1 || kind==4)star=ShipStar(target);
+            13=if(kind==3)star=target;
+            14=if(status){ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.Place'),'star',star);exit;}
+            15=unknown routeTarget=ImportedFunction('FHDQuestNative','FHD_RouteTarget');dword rstar=routeTarget();if(rstar)star=rstar;
+            16=ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.Mark'),'star',star);
+            17=ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.SyncLayout'));unknown summary=ImportedFunction('FHDQuestNative','FHD_RouteText');InterfaceText('Galaxy','FHDQuestRouteInfo',summary());InterfaceState('Galaxy','FHDQuestRouteInfo',1);
+            18=unknown deadline=ImportedFunction('FHDQuestNative','FHD_RouteDeadlineText');InterfaceText('Galaxy','FHDQuestRouteDeadline',deadline());InterfaceState('Galaxy','FHDQuestRouteDeadline',1);
+            19=ExecuteCodeFromString(GenerateCodeStringFromBlock('Script.QuestMarker.RouteInfoBubble'));
+            20=if(CurrentForm()!='Galaxy')RunChildForm('Galaxy',2);else {unknown applyNow=ImportedFunction('FHDQuestNative','FHD_RouteJumps');applyNow();}
+        }
+        SyncLayout ^{
+            00=int imw=UICheckElement('Galaxy','Map','SizeX');int imh=UICheckElement('Galaxy','Map','SizeY');
+            01=InterfaceState('Galaxy','FHDQuestRouteFrame',-1);InterfaceState('Galaxy','FHDQuestRouteFrame',1);
+            02=InterfaceState('Galaxy','FHDQuestRouteInfo',-1);InterfaceState('Galaxy','FHDQuestRouteDeadline',-1);
+            03=if(imw>800 || imh>600){int dx=(imw-758)/2+24-31;int dy=(imh+109)-636;InterfacePos('Galaxy','FHDQuestRouteFrame',dx,dy,0);InterfacePos('Galaxy','FHDQuestRouteInfo',dx,dy,0);InterfacePos('Galaxy','FHDQuestRouteDeadline',dx,dy,0);}
+        }
+    }
+}
